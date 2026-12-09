@@ -307,7 +307,7 @@ const pname=id=>PM[id]?dn(id):(id?'알 수 없음':'미지정');
 const TYPES={'휴가':{c:'#e9693f',away:1},'오전반차':{c:'#e0a028'},'오후반차':{c:'#e0a028'},'출장':{c:'#3f82c0',away:1},'외근':{c:'#3f9a5e',away:1},'교육':{c:'#8f6cc4',away:1},'재택':{c:'#7d828c',away:1},'야근':{c:'#3d4f9a'},'회식':{c:'#d6457a',away:1}};
 /* 근무 기준: 08:30 출근, 17:30 퇴근, 반차 기준 12:00, 18:00 이후 야근 */
 const WORK={in:510,out:1050,half:720,ot:1080};
-const HINT={'오전반차':'08:30–12:00 쉬고 12:00부터 근무해요.','오후반차':'08:30–12:00 근무하고 12:00부터 쉬어요.','야근':'18:00 이후 근무예요. 퇴근 시간 뒤에도 자리에 남아 있어요.','회식':'회식 중에는 자리 비움으로 표시돼요.'};
+const HINT={'오전반차':'08:30–12:00 쉬고 12:00부터 근무해요.','오후반차':'08:30–12:00 근무하고 12:00부터 쉬어요.','야근':'18:00 이후 근무예요. 퇴근 시간 뒤에도 자리에 남아 있어요.','회식':'시작 시각을 고르면 그 시각 전까지는 자리에 있는 걸로 보여요.'};
 const ROOMS=['대회의실'];
 const PRI={'높음':'#d6453d','보통':'#e0a028','낮음':'#7d828c'};
 const ST=['할 일','진행 중','완료'];
@@ -319,7 +319,7 @@ const okT=v=>/^\d{2}:\d{2}$/.test(v)?v:'';
 function clean(k,o){
   if(!o)return null;const id=s(o.id,40)||uid(),ts=+o.ts||Date.now();
   if(k==='events'){let f=okD(o.from),t=okD(o.to)||f;if(!f)return null;if(t<f)[f,t]=[t,f];
-    return{id,pid:s(o.pid,10),type:TYPES[o.type]?o.type:'외근',from:f,to:t,memo:s(o.memo),ts}}
+    return{id,pid:s(o.pid,10),type:TYPES[o.type]?o.type:'외근',from:f,to:t,at:okT(o.at),memo:s(o.memo),ts}}
   if(k==='bookings'){const st=okT(o.start),en=okT(o.end),d=okD(o.date);if(!st||!en||!d)return null;
     return{id,room:s(o.room,20)||ROOMS[0],date:d,start:st,end:en,title:s(o.title,80),pid:s(o.pid,10),ts}}
   if(k==='people'){if(!o.id)return null;const st=Math.floor(+o.seat);return{id:s(o.id,40),n:s(o.n,10).trim(),r:s(o.r,10).trim(),seat:st>=0&&st<MAXP?st:0,gone:!!o.gone,ts}}
@@ -358,10 +358,13 @@ const clash=b=>store.bookings.some(o=>o.id!==b.id&&o.room===b.room&&o.date===b.d
 /* 일정 계산 */
 const evOn=(pid,d)=>store.events.filter(e=>e.pid===pid&&e.from<=d&&e.to>=d).sort((a,b)=>(TYPES[b.type].away||0)-(TYPES[a.type].away||0));
 const statusOf=(pid,d)=>evOn(pid,d).filter(e=>e.type!=='야근')[0]||evOn(pid,d)[0]||null;
+const evLab=e=>e.at?`${e.type} ${e.at}~`:e.type;
+const toMin=v=>+v.slice(0,2)*60+ +v.slice(3);
 const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
 function phase(){const t=nowMin();return t<WORK.in?'출근 전':t<WORK.out?(t<WORK.half?'오전 근무':'오후 근무'):t<WORK.ot?'퇴근 시간':'야근 시간'}
 /* 이 사람이 지금(또는 그날) 자리에 있는지. 오늘만 시각을 따진다 */
 function presence(pid,d){const ev=statusOf(pid,d),ot=evOn(pid,d).some(e=>e.type==='야근');
+  if(ev&&ev.at&&d===ev.from&&d===today()&&nowMin()<toMin(ev.at)&&nowMin()>=WORK.in)return{here:true,ev,ot,pend:1};
   if(ev&&TYPES[ev.type].away)return{here:false,ev,ot};
   if(d===today()){const t=nowMin();
     if(ev&&ev.type==='오전반차'&&t<WORK.half)return{here:false,ev,ot};
@@ -462,7 +465,7 @@ function scene(){
     g+=c.b;if(!away)g+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${chibi(p,p.seat,aniOf(p.id,p.seat))}</g>`;g+=c.f+'</g>';
     objs.push({k:p.cx+p.cy,s:g});
     const ty=y-64;
-    const lab=pr.off&&!pr.ot?'':ev?ev.type.replace(/^오[전후]/,''):'';
+    const lab=pr.off&&!pr.ot?'':ev?evLab(ev).replace(/^오[전후]/,''):'';
     const mo=moodOf(p.id);tags.push(`<g data-pid="${p.id}"${pr.off&&!pr.ot?' opacity=".55"':''}>${mo?mood(x,ty-27,mo):''}${pill(x,ty,lab?`${dn(p.id)} · ${lab}`:dn(p.id),lab?TYPES[ev.type].c:'rgba(58,42,32,.72)')}</g>`)});
   // 식물
   [[.7,.8,1.1],[26.2,.9,1.1],[11.4,13.1,1],[.7,13.3,1],[26.3,8.8,.9],[25.6,12.6,1.2],[24,13.3,.9]].forEach(([x,y,z])=>objs.push({k:x+y,s:plant(x,y,z)}));
@@ -489,7 +492,7 @@ function renderMap(){
 /* 사이드 패널 */
 function renderSide(){
   const ab=P.map(p=>[p,statusOf(p.id,cur)]).filter(x=>x[1]);
-  const away=ab.filter(([,e])=>TYPES[e.type].away).length,here=P.filter(p=>presence(p.id,cur).here).length,isT=cur===today();
+  const isT=cur===today(),away=ab.filter(([p,e])=>TYPES[e.type].away&&!(isT&&presence(p.id,cur).pend)).length,here=P.filter(p=>presence(p.id,cur).here).length;
   const bks=store.bookings.filter(b=>b.date===cur).sort((a,b)=>a.start.localeCompare(b.start));
   const open=store.issues.filter(i=>i.status!=='완료').length;
   $('#sub').textContent=`${fmt(cur)} · ${P.length}명 중 ${isT?here:P.length-away}명 자리에 있어요`;
@@ -498,10 +501,10 @@ function renderSide(){
     const up=store.events.filter(e=>e.pid===p.id&&e.to>=cur).sort((a,b)=>a.from.localeCompare(b.from)).slice(0,6);
     h+=`<div class="card"><h3>${esc(dn(p.id))}${moodOf(p.id)?` <span class="tag" style="--c:#8a6d5a">${esc(moodOf(p.id))}</span>`:''} <small class="mute">${nickOf(p.id)?esc(p.n)+' ':''}${esc(p.r)}</small></h3><div>${ev?`<span class="tag" style="--c:${TYPES[ev.type].c}">${esc(ev.type)}</span> ${esc(ev.memo)}`:(()=>{const pr=presence(p.id,cur);return pr.off?pr.off:'자리에서 근무 중'})()}${presence(p.id,cur).ot&&ev&&ev.type!=='야근'?' <span class="tag" style="--c:'+TYPES['야근'].c+'">야근</span>':''}</div>
     <div class="anl">동물 고르기</div><div class="ani">${ANI.map((a,k)=>`<button class="ab${k===aniOf(p.id,p.seat)?' on':''}" data-ani="${p.id}|${k}" aria-label="${a.n}" title="${a.n}"><svg viewBox="-22 -50 44 56">${chibi({face:1},p.seat,k)}</svg></button>`).join('')}</div>
-    <div style="margin-top:8px">${up.length?up.map(e=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="tag" style="--c:${TYPES[e.type].c}">${esc(e.type)}</span><span class="ex">${md(e.from)}${e.to!==e.from?' – '+md(e.to):''}</span></button>`).join(''):'<div class="empty">예정된 일정이 없어요</div>'}</div>
+    <div style="margin-top:8px">${up.length?up.map(e=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="tag" style="--c:${TYPES[e.type].c}">${esc(evLab(e))}</span><span class="ex">${md(e.from)}${e.to!==e.from?' – '+md(e.to):''}</span></button>`).join(''):'<div class="empty">예정된 일정이 없어요</div>'}</div>
     <div class="btns"><button class="pri" data-addev="${p.id}">일정 추가</button><button class="ghost" id="unsel">닫기</button></div></div>`}
   $('#nums').innerHTML=`<div><b>${isT?here:P.length-away}</b><span>${isT?'지금 자리에 있음':'출근 예정'}</span></div><div><b>${away}</b><span>부재</span></div><div><b>${open}</b><span>열린 이슈</span></div>`;
-  h+=`<div><h3>${cur===today()?'오늘 근태':fmt(cur)+' 근태'}</h3>${ab.length?ab.map(([p,e])=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="nm">${esc(dn(p.id))}</span><span class="tag" style="--c:${TYPES[e.type].c}">${esc(e.type)}</span><span class="ex">${esc(e.memo)||(e.from===e.to?'하루':md(e.from)+' – '+md(e.to))}</span></button>`).join(''):'<div class="empty">휴가·출장·야근 일정이 없어요</div>'}</div>`;
+  h+=`<div><h3>${cur===today()?'오늘 근태':fmt(cur)+' 근태'}</h3>${ab.length?ab.map(([p,e])=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="nm">${esc(dn(p.id))}</span><span class="tag" style="--c:${TYPES[e.type].c}">${esc(evLab(e))}</span><span class="ex">${esc(e.memo)||(e.from===e.to?'하루':md(e.from)+' – '+md(e.to))}</span></button>`).join(''):'<div class="empty">휴가·출장·야근 일정이 없어요</div>'}</div>`;
   h+=`<div><h3>회의실</h3>${bks.length?bks.map(b=>`<button class="linkish row" data-bid="${esc(b.id)}"><span class="nm">${esc(b.start)}</span><span>${clash(b)?'<span class="tag" style="--c:#d6453d">겹침</span> ':''}${esc(b.title)||'회의'}</span><span class="ex">${esc(b.room)}</span></button>`).join(''):'<div class="empty">예약이 없어요</div>'}</div>`;
   $('#side').innerHTML=h;
   $('#legend').innerHTML=Object.entries(TYPES).filter(([k])=>k!=='오후반차').map(([k,v])=>`<span><i style="background:${v.c}"></i>${k==='오전반차'?'반차':k}</span>`).join('')+'<span>캐릭터를 누르면 일정과 동물을 고를 수 있어요</span>'}
@@ -512,10 +515,10 @@ function renderWeek(){
   const ws=addD(cur,-((pd(cur).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i)),t=today();
   const head=`<div class="ph"><h2>${fmt(ws)} 주</h2><div class="ctl"><button class="ghost" data-wk="-7">지난주</button><button class="ghost" data-wk="7">다음주</button><button class="pri" data-addev="">일정 추가</button></div></div>`;
   if(mob())return head+`<div class="ml">${days.map(d=>{const rows=P.flatMap(p=>evOn(p.id,d).map(e=>({p,e})));
-    return `<div class="mday${d===t?' td':''}"><h3><span>${WD[pd(d).getDay()]} ${md(d)}${d===t?' · 오늘':''}</span><button class="ghost" data-addday="${d}">+ 추가</button></h3>${rows.map(({p,e})=>`<button class="mrow" data-eid="${esc(e.id)}"><i style="--c:${TYPES[e.type].c}">${esc(e.type)}</i><b>${esc(dn(p.id))}</b><span>${esc(e.memo)}</span></button>`).join('')||'<div class="mempty">일정 없음</div>'}</div>`}).join('')}</div>`;
+    return `<div class="mday${d===t?' td':''}"><h3><span>${WD[pd(d).getDay()]} ${md(d)}${d===t?' · 오늘':''}</span><button class="ghost" data-addday="${d}">+ 추가</button></h3>${rows.map(({p,e})=>`<button class="mrow" data-eid="${esc(e.id)}"><i style="--c:${TYPES[e.type].c}">${esc(e.at&&e.from===d?evLab(e):e.type)}</i><b>${esc(dn(p.id))}</b><span>${esc(e.memo)}</span></button>`).join('')||'<div class="mempty">일정 없음</div>'}</div>`}).join('')}</div>`;
   return head+`<div class="scroll"><table class="wk"><thead><tr><th>이름</th>${days.map(d=>`<th class="${d===t?'td':''}">${WD[pd(d).getDay()]} ${md(d)}</th>`).join('')}</tr></thead><tbody>
   ${P.map(p=>`<tr><th>${esc(dn(p.id))}<small>${esc(p.r)}</small></th>${days.map(d=>{const w=pd(d).getDay();const ev=evOn(p.id,d);
-    return `<td class="${w%6===0?'we':''} ${d===t?'tdc':''}" data-cell="${p.id}|${d}">${ev.map(e=>`<button class="tg" style="--c:${TYPES[e.type].c}" data-eid="${esc(e.id)}" title="${esc(e.memo)}">${esc(e.type)}</button>`).join('')}</td>`}).join('')}</tr>`).join('')}
+    return `<td class="${w%6===0?'we':''} ${d===t?'tdc':''}" data-cell="${p.id}|${d}">${ev.map(e=>`<button class="tg" style="--c:${TYPES[e.type].c}" data-eid="${esc(e.id)}" title="${esc(e.memo)}">${esc(e.at&&e.from===d?evLab(e):e.type)}</button>`).join('')}</td>`}).join('')}</tr>`).join('')}
   </tbody></table></div><p class="note">빈 칸을 누르면 그 날짜로 일정을 추가합니다.</p>`}
 
 /* 회의실 */
@@ -576,7 +579,7 @@ const TIMES=[...Array(25)].map((_,i)=>`${String(8+Math.floor(i/2)).padStart(2,'0
 let fk=null,fo=null;
 function openForm(k,o,isNew){fk=k;fo=o;let h='';
   if(k==='events')h=`<h2>${isNew?'일정 추가':'일정 수정'}</h2>${isNew?`<div class="pkh"><span>누구 <small>(여러 명 고를 수 있어요)</small></span><button type="button" class="ghost" id="f-all">전체 선택</button></div><div class="pk" id="f-pk">${P.map(p=>`<label><input type="checkbox" name="pids" value="${p.id}"${p.id===o.pid?' checked':''}>${esc(dn(p.id))}</label>`).join('')}</div>`:`<label>누구<select name="pid" id="f-pid">${popt(o.pid)}</select></label>`}<label>종류<select name="type" id="f-type">${opts(Object.keys(TYPES),o.type)}</select></label>
-   <div class="two"><label>시작<input type="date" name="from" id="f-from" value="${esc(o.from)}" required></label><label>끝<input type="date" name="to" id="f-to" value="${esc(o.to)}" required></label></div><label>메모<input name="memo" id="f-memo" value="${esc(o.memo)}" maxlength="200" placeholder="행선지, 사유 등"></label><p class="note" id="f-hint">${HINT[o.type]||''}</p>`;
+   <div class="two"><label>시작<input type="date" name="from" id="f-from" value="${esc(o.from)}" required></label><label>끝<input type="date" name="to" id="f-to" value="${esc(o.to)}" required></label></div><label>시작 시각 <small>(첫날, 선택)</small><select name="at" id="f-at"><option value="">하루 종일</option>${TIMES.map(v=>`<option${v===o.at?' selected':''}>${v}</option>`).join('')}</select></label><label>메모<input name="memo" id="f-memo" value="${esc(o.memo)}" maxlength="200" placeholder="행선지, 사유 등"></label><p class="note" id="f-hint">${HINT[o.type]||''}</p>`;
   if(k==='bookings')h=`<h2>${isNew?'회의실 예약':'예약 수정'}</h2><label>회의실<select name="room" id="f-room">${opts(ROOMS,o.room)}</select></label><label>날짜<input type="date" name="date" id="f-date" value="${esc(o.date)}" required></label>
    <div class="two"><label>시작<select name="start" id="f-start">${opts(TIMES,o.start)}</select></label><label>끝<select name="end" id="f-end">${opts(TIMES,o.end)}</select></label></div><label>회의 이름<input name="title" id="f-title" value="${esc(o.title)}" maxlength="80" required></label><label>예약자<select name="pid" id="f-bpid">${popt(o.pid,'선택')}</select></label>`;
   if(k==='issues')h=`<h2>${isNew?'이슈 등록':'이슈 수정'}</h2><label>제목<input name="title" id="f-ititle" value="${esc(o.title)}" maxlength="120" required></label><div class="two"><label>담당<select name="pid" id="f-ipid">${popt(o.pid,'미지정')}</select></label><label>우선순위<select name="pri" id="f-pri">${opts(Object.keys(PRI),o.pri)}</select></label></div>
@@ -596,7 +599,7 @@ $('#mf').addEventListener('submit',e=>{e.preventDefault();const o={...fo,...Obje
     if(c)return $('#ferr').textContent=`${c.start}–${c.end} "${c.title}" 예약과 겹쳐요.`}
   if(fk==='events'&&o.to<o.from)return $('#ferr').textContent='끝 날짜가 시작보다 빨라요.';
   if(fk==='events'&&$('#f-pk')){const ids=new FormData(e.target).getAll('pids');if(!ids.length)return $('#ferr').textContent='한 명 이상 골라 주세요.';
-    const ts=Date.now();ids.forEach((pid,n)=>save('events',{id:n?uid():o.id,pid,type:o.type,from:o.from,to:o.to,memo:o.memo,ts}));closeForm();
+    const ts=Date.now();ids.forEach((pid,n)=>save('events',{id:n?uid():o.id,pid,type:o.type,from:o.from,to:o.to,at:o.at,memo:o.memo,ts}));closeForm();
     if(ids.length>1)toast(`${ids.length}명 ${o.type} 일정을 등록했어요.`);return}
   if(fk==='people'){o.seat=+o.seat;if(P.some(p=>p.seat===o.seat&&p.id!==o.id))return $('#ferr').textContent='이미 다른 사람이 앉은 자리예요.';if(!PM[o.id]&&P.length>=MAXP)return $('#ferr').textContent=`최대 ${MAXP}명까지예요.`;save('people',{id:o.id,n:o.n,r:o.r,seat:o.seat,gone:false,ts:Date.now()});closeForm();return}
   if(fk==='mood'){save('avatars',{...avOf(o.id),id:o.id,a:aniOf(o.id,PM[o.id].seat),mood:o.mood,mday:today(),ts:Date.now()});closeForm();return}
