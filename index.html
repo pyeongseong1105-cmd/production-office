@@ -158,6 +158,46 @@ svg [data-pid]:hover .hd{transform:translateY(-3px)}
 svg .hd{transition:transform .2s}
 @media(prefers-reduced-motion:reduce){svg .hd{transition:none}}
 @media(max-width:980px){.top{grid-template-columns:minmax(0,1fr)}}
+/* 휴대폰 화면 */
+.zoom{position:absolute;right:12px;bottom:12px;z-index:3;min-height:40px;padding:0 14px;font-size:14px;background:color-mix(in srgb,var(--panel) 92%,transparent);box-shadow:0 4px 14px rgba(60,30,10,.18)}
+.tabs .tt{display:none}
+.ml{display:grid;gap:10px}
+.mday{background:var(--bg);border-radius:16px;padding:10px 12px}
+.mday.td{outline:2px solid var(--acc)}
+.mday h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:17px}
+.mday h3 button{min-height:36px;padding:0 12px;font:500 14px "Noto Sans KR",sans-serif}
+.mrow{display:flex;gap:10px;align-items:center;width:100%;background:var(--panel);border-radius:12px;padding:8px 10px;margin-top:6px;text-align:left;font-weight:400;min-height:48px}
+.mrow i{flex:none;font-style:normal;color:#fff;background:var(--c);border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700}
+.mrow b{flex:none;font-weight:700}
+.mrow span{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mrow.cl{outline:2px dashed #d6453d}
+.mempty{color:var(--mute);font-size:14px;padding:4px 2px}
+@media(max-width:700px){
+  .wrap{padding:0 12px}
+  header{padding:14px 0 10px}
+  h1{font-size:28px}
+  .sub{font-size:14px;margin-top:4px}
+  .ctl{gap:6px}
+  .ctl #day{flex:1 1 130px;min-width:0}
+  .ctl #me{flex:1 1 150px;min-width:0}
+  .stage{border-radius:20px}
+  .map svg{min-width:880px}
+  .map.fit svg{min-width:0}
+  .legend{padding-right:110px}
+  .say{padding:10px 12px}
+  .say .msg svg{width:36px;height:42px}
+  .side{border-radius:20px;padding:14px;gap:14px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:8;gap:0;flex-wrap:nowrap;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+  .tabs button{flex:1;font-size:15px;padding:0 2px;min-height:50px;border-radius:12px}
+  .tabs .tt{display:block}
+  .tabs .tl2{display:none}
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  #pane{margin-top:16px;padding:14px;border-radius:20px;scroll-margin-top:8px}
+  .pane h2{font-size:20px}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  #modal{place-items:end center;padding:0}
+  #mf{width:100%;border-radius:24px 24px 0 0;max-height:92%;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+}
 @media(max-width:600px){.kb{grid-template-columns:minmax(0,1fr)}.nums b{font-size:24px}.tabs button{font-size:18px;padding:0 12px}}
 </style>
 </head>
@@ -186,16 +226,17 @@ svg .hd{transition:transform .2s}
 <section class="top">
   <div class="stage">
     <div class="say" id="say" aria-live="polite"></div>
-    <div class="map" id="mapw"><svg id="map" role="img" aria-label="사무실 배치도와 팀원 캐릭터"></svg></div>
+    <button class="zoom" id="zoom" type="button" hidden>전체 보기</button><div class="map" id="mapw"><svg id="map" role="img" aria-label="사무실 배치도와 팀원 캐릭터"></svg></div>
     <div class="legend" id="legend"></div>
   </div>
   <aside class="side" id="side"></aside>
 </section>
 
 <div class="tabs" role="tablist">
-  <button role="tab" data-tab="week" id="t-week">주간 일정표</button>
-  <button role="tab" data-tab="rooms" id="t-rooms">회의실 예약</button>
-  <button role="tab" data-tab="issues" id="t-issues">이슈 보드</button>
+  <button class="tt" data-top="" type="button">사무실</button>
+  <button role="tab" data-tab="week" id="t-week"><span class="tl2">주간 </span>일정<span class="tl2">표</span></button>
+  <button role="tab" data-tab="rooms" id="t-rooms">회의실<span class="tl2"> 예약</span></button>
+  <button role="tab" data-tab="issues" id="t-issues">이슈<span class="tl2"> 보드</span></button>
   <button role="tab" data-tab="settings" id="t-settings">설정</button>
 </div>
 <section class="pane" id="pane"></section>
@@ -439,11 +480,14 @@ function renderSide(){
   $('#side').innerHTML=h;
   $('#legend').innerHTML=Object.entries(TYPES).filter(([k])=>k!=='오후반차').map(([k,v])=>`<span><i style="background:${v.c}"></i>${k==='오전반차'?'반차':k}</span>`).join('')+'<span>캐릭터를 누르면 일정과 동물을 고를 수 있어요</span>'}
 
+const MQ=matchMedia('(max-width:700px)'),mob=()=>MQ.matches;
 /* 주간 일정표 */
 function renderWeek(){
   const ws=addD(cur,-((pd(cur).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i)),t=today();
-  return `<div class="ph"><h2>${fmt(ws)} 주</h2><div class="ctl"><button class="ghost" data-wk="-7">지난주</button><button class="ghost" data-wk="7">다음주</button><button class="pri" data-addev="">일정 추가</button></div></div>
-  <div class="scroll"><table class="wk"><thead><tr><th>이름</th>${days.map(d=>`<th class="${d===t?'td':''}">${WD[pd(d).getDay()]} ${md(d)}</th>`).join('')}</tr></thead><tbody>
+  const head=`<div class="ph"><h2>${fmt(ws)} 주</h2><div class="ctl"><button class="ghost" data-wk="-7">지난주</button><button class="ghost" data-wk="7">다음주</button><button class="pri" data-addev="">일정 추가</button></div></div>`;
+  if(mob())return head+`<div class="ml">${days.map(d=>{const rows=P.flatMap(p=>evOn(p.id,d).map(e=>({p,e})));
+    return `<div class="mday${d===t?' td':''}"><h3><span>${WD[pd(d).getDay()]} ${md(d)}${d===t?' · 오늘':''}</span><button class="ghost" data-addday="${d}">+ 추가</button></h3>${rows.map(({p,e})=>`<button class="mrow" data-eid="${esc(e.id)}"><i style="--c:${TYPES[e.type].c}">${esc(e.type)}</i><b>${esc(dn(p.id))}</b><span>${esc(e.memo)}</span></button>`).join('')||'<div class="mempty">일정 없음</div>'}</div>`}).join('')}</div>`;
+  return head+`<div class="scroll"><table class="wk"><thead><tr><th>이름</th>${days.map(d=>`<th class="${d===t?'td':''}">${WD[pd(d).getDay()]} ${md(d)}</th>`).join('')}</tr></thead><tbody>
   ${P.map(p=>`<tr><th>${esc(dn(p.id))}<small>${esc(p.r)}</small></th>${days.map(d=>{const w=pd(d).getDay();const ev=evOn(p.id,d);
     return `<td class="${w%6===0?'we':''} ${d===t?'tdc':''}" data-cell="${p.id}|${d}">${ev.map(e=>`<button class="tg" style="--c:${TYPES[e.type].c}" data-eid="${esc(e.id)}" title="${esc(e.memo)}">${esc(e.type)}</button>`).join('')}</td>`}).join('')}</tr>`).join('')}
   </tbody></table></div><p class="note">빈 칸을 누르면 그 날짜로 일정을 추가합니다.</p>`}
@@ -453,8 +497,10 @@ function renderRooms(){
   const t0=8*60,span=12*60,nowM=new Date().getHours()*60+new Date().getMinutes();
   const pc=m=>((m-t0)/span*100).toFixed(2)+'%';
   const ax=[...Array(7)].map((_,i)=>`<span style="left:${pc(t0+i*120)}">${8+i*2}:00</span>`).join('');
-  return `<div class="ph"><h2>${fmt(cur)} 회의실</h2><button class="pri" data-addbk="">예약하기</button></div>
-  <div class="scroll"><div class="tl"><div></div><div class="ax">${ax}</div>
+  const head=`<div class="ph"><h2>${fmt(cur)} 회의실</h2><button class="pri" data-addbk="">예약하기</button></div>`;
+  if(mob())return head+`<div class="ml">${ROOMS.map(r=>{const a=store.bookings.filter(b=>b.room===r&&b.date===cur).sort((x,y)=>x.start.localeCompare(y.start));
+    return `<div class="mday"><h3><span>${r}</span></h3>${a.map(b=>{const cl=clash(b);return `<button class="mrow${cl?' cl':''}" data-bid="${esc(b.id)}"><b>${esc(b.start)}–${esc(b.end)}</b><span>${cl?'겹침 · ':''}${esc(b.title)||'회의'} · ${esc(pname(b.pid))}</span></button>`}).join('')||'<div class="mempty">예약 없음</div>'}</div>`}).join('')}</div><p class="note">위쪽 날짜를 바꾸면 다른 날 예약을 볼 수 있어요.</p>`;
+  return head+`<div class="scroll"><div class="tl"><div></div><div class="ax">${ax}</div>
   ${ROOMS.map(r=>`<div class="rn">${r}</div><div class="lane" data-lane="${r}"><div class="offh" style="left:0;width:${pc(WORK.in)}"></div><div class="offh" style="left:${pc(WORK.out)};right:0"></div><div class="noon" style="left:${pc(WORK.half)}"></div>${store.bookings.filter(b=>b.room===r&&b.date===cur).map(b=>{const a=Math.max(tmin(b.start),t0),e=Math.min(tmin(b.end),t0+span);if(e<=a)return'';
     const cl=clash(b);return `<button class="bk${cl?' cl':''}" data-bid="${esc(b.id)}" style="left:${pc(a)};width:calc(${((e-a)/span*100).toFixed(2)}% - 3px)"><b>${cl?'겹침 · ':''}${esc(b.title)||'회의'}</b>${esc(b.start)}–${esc(b.end)} ${esc(pname(b.pid))}</button>`}).join('')}${cur===today()&&nowM>t0&&nowM<t0+span?`<div class="now" style="left:${pc(nowM)}"></div>`:''}</div>`).join('')}
   </div></div><p class="note">빈 곳을 누르면 그 시간으로 예약합니다. 어두운 부분은 근무 시간(08:30–17:30) 밖이고, 점선은 12:00 반차 기준이에요. 같은 회의실에 시간이 겹치는 예약은 막아요.</p>`}
@@ -551,7 +597,10 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-addis]')){openForm('issues',{id:uid(),title:'',pid:me,pri:'보통',status:'할 일',memo:''},true);return}
   if(b=t.closest('[data-mv]')){const[id,dd]=b.dataset.mv.split('|');const o=store.issues.find(x=>x.id===id);if(o)save('issues',{...o,status:ST[ST.indexOf(o.status)+Number(dd)],ts:Date.now()});return}
   if(b=t.closest('[data-wk]')){cur=addD(cur,+b.dataset.wk);render();return}
-  if(b=t.closest('[data-tab]')){tab=b.dataset.tab;ls.set('office.tab',tab);render();return}
+  if(b=t.closest('[data-tab]')){tab=b.dataset.tab;ls.set('office.tab',tab);render();if(mob())$('#pane').scrollIntoView({behavior:'smooth'});return}
+  if(t.closest('[data-top]')){scrollTo({top:0,behavior:'smooth'});return}
+  if(b=t.closest('[data-addday]')){newEv(me||'',b.dataset.addday);return}
+  if(t.closest('#zoom')){const w=$('#mapw');w.classList.toggle('fit');$('#zoom').textContent=w.classList.contains('fit')?'크게 보기':'전체 보기';w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;return}
   if(t.id==='seed'){const sm=sample();KINDS.forEach(k=>sm[k].forEach(o=>save(k,{...o,id:k==='words'?o.id:uid()})));return}
   if(t.id==='leave'){code='';ls.set('office.code','');try{localStorage.removeItem('office.app.cache')}catch(_){}location.reload();return}
   if(t.id==='clear'){store={events:[],bookings:[],issues:[],avatars:[],words:[],people:[]};isSample=false;persist();render();return}
@@ -566,6 +615,7 @@ let tt;const toast=(m,undo)=>{$('#tmsg').textContent=m;$('#tbtn').hidden=!undo;$
 
 render();
 {const w=$('#mapw');w.scrollLeft=(w.scrollWidth-w.clientWidth)/2}
+const syncMob=()=>{$('#zoom').hidden=!mob();if(!mob())$('#mapw').classList.remove('fit')};syncMob();MQ.addEventListener('change',()=>{syncMob();render()});
 setInterval(()=>{if(cur===today()&&$('#modal').hidden)render()},60000);
 
 /* 팀 서버 (Supabase). 표는 직접 못 건드리고 팀 코드가 맞을 때만 함수로 읽고 쓴다 */
