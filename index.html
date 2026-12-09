@@ -466,7 +466,7 @@ function renderSide(){
   const away=ab.filter(([,e])=>TYPES[e.type].away).length,here=P.filter(p=>presence(p.id,cur).here).length,isT=cur===today();
   const bks=store.bookings.filter(b=>b.date===cur).sort((a,b)=>a.start.localeCompare(b.start));
   const open=store.issues.filter(i=>i.status!=='완료').length;
-  $('#sub').textContent=`${fmt(cur)}${isT?` 오늘 · 지금 ${phase()}`:''} · 근무 08:30–17:30 · ${isT?`${P.length}명 중 ${here}명 자리에 있어요`:`부재 ${away}명`}`;
+  $('#sub').textContent=`${fmt(cur)} · ${P.length}명 중 ${isT?here:P.length-away}명 자리에 있어요`;
   let h='';
   if(sel&&PM[sel]){const p=PM[sel],ev=statusOf(p.id,cur);
     const up=store.events.filter(e=>e.pid===p.id&&e.to>=cur).sort((a,b)=>a.from.localeCompare(b.from)).slice(0,6);
