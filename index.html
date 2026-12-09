@@ -305,7 +305,7 @@ function clean(k,o){
   if(k==='bookings'){const st=okT(o.start),en=okT(o.end),d=okD(o.date);if(!st||!en||!d)return null;
     return{id,room:s(o.room,20)||ROOMS[0],date:d,start:st,end:en,title:s(o.title,80),pid:s(o.pid,10),ts}}
   if(k==='people'){if(!o.id)return null;const st=Math.floor(+o.seat);return{id:s(o.id,40),n:s(o.n,10).trim(),r:s(o.r,10).trim(),seat:st>=0&&st<MAXP?st:0,gone:!!o.gone,ts}}
-  if(k==='avatars'){if(!o.id)return null;const a=Math.floor(+o.a);return{id:o.id,a:a>=0&&a<13?a:0,nick:s(o.nick,12).trim(),ts}}
+  if(k==='avatars'){if(!o.id)return null;const a=Math.floor(+o.a);return{id:o.id,a:a>=0&&a<20?a:0,nick:s(o.nick,12).trim(),ts}}
   if(k==='words'){const d=okD(o.date),t=s(o.text,80).trim();if(!d||!t||!o.pid)return null;return{id,pid:o.pid,date:d,text:t,ts}}
   return{id,title:s(o.title,120),pid:s(o.pid,10),pri:PRI[o.pri]?o.pri:'보통',status:ST.includes(o.status)?o.status:'할 일',memo:s(o.memo,600),ts}
 }
@@ -364,7 +364,7 @@ const SHIRT=['#f3a35f','#7fb3d5','#f6d28b','#9ccf9a','#e58e8e','#b9a6dd','#f4efe
 const tw=t=>[...t].reduce((a,ch)=>a+(ch.charCodeAt(0)>0x1100?15:8),0)+18;
 function pill(x,y,t,c){const w=tw(t);return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="${-w/2}" y="-13" width="${w}" height="26" rx="13" style="fill:${c}"/><text class="tagt" text-anchor="middle" y="5">${esc(t)}</text></g>`}
 /* 픽셀 동물: 12×14 격자. o 테두리 f 털 l 주둥이 e 눈 n 코 p 볼 s 셔츠 k 무늬 r 귀 */
-const EARS={pt:["..o......o..",".oro....oro.",".orro..orro."],rd:["............",".oo......oo.","orro....orro"],lg:["..ooo..ooo..","..oro..oro..","..oro..oro.."],hr:[".o........o.",".oro....oro.","..oro..oro.."],hat:["...oooooo...","..okkkkkko..",".okkkkkkkko."]};
+const EARS={pt:["..o......o..",".oro....oro.",".orro..orro."],rd:["............",".oo......oo.","orro....orro"],lg:["..ooo..ooo..","..oro..oro..","..oro..oro.."],hr:[".o........o.",".oro....oro.","..oro..oro.."],hat:["...oooooo...","..okkkkkko..",".okkkkkkkko."],no:["............","............","............"],fg:["............",".oooo..oooo.",".owewoowewo."],kl:[".ooo....ooo.","orrro..orrro","orrro..orrro"],mn:["...kkkkkk...","..kkkkkkkk..",".kkkkkkkkkk."],tf:["............",".....oo.....","....okko...."]};
 const FRONT=[".offffffffo.",".offffffffo.",".ofeffffefo.",".opfllllfpo.",".offlnnlffo."],BACK=Array(5).fill(".offffffffo.");
 const TOP="..oooooooo..",BODY=["..oooooooo..","..osssssso..",".osssssssso.",".ofssssssfo.","..oooooooo.."];
 const ANI=[
@@ -380,7 +380,14 @@ const ANI=[
  {n:'악마',e:'hr',f:'#d94a3a',l:'#d94a3a',c:'#3a2a20',r:'#4a3a3a',k:'#3a2a20',o:{1:".okkffffkko.",3:".opffffffpo.",4:".offowwoffo."}},
  {n:'저팔계',e:'hat',f:'#f6b8b8',l:'#f08f9a',c:'#b2475a',k:'#2e2a33'},
  {n:'백구',e:'rd',f:'#f7f5f0',l:'#ffffff',c:'#3a2a20',r:'#e6d9c6'},
- {n:'꿀곰',e:'rd',f:'#f2c14e',l:'#f8dc8e',c:'#3a2a20',r:'#e0a92e',s:'#d9443a'}];
+ {n:'꿀곰',e:'rd',f:'#f2c14e',l:'#f8dc8e',c:'#3a2a20',r:'#e0a92e',s:'#d9443a'},
+ {n:'펭귄',e:'no',f:'#2f3a4a',l:'#ffffff',c:'#f2a33a',o:{1:".offllllffo.",2:".ofellllefo.",3:".opllllllpo.",4:".ofllnnllfo."}},
+ {n:'개구리',e:'fg',f:'#6fbf5a',l:'#b9e39a',c:'#3a2a20',o:{2:".offffffffo."}},
+ {n:'코알라',e:'kl',f:'#9ea4ad',l:'#c9ced4',c:'#2a2a2a',r:'#ece4e6'},
+ {n:'사자',e:'mn',f:'#f2c14e',l:'#fff1c9',c:'#3a2a20',k:'#b5651d',o:{0:"koffffffffok",1:"koffffffffok",2:"kofeffffefok",3:"kopfllllfpok",4:"kofflnnlffok"},ob:{0:"koffffffffok",1:"koffffffffok",2:"koffffffffok",3:"koffffffffok",4:"koffffffffok"}},
+ {n:'원숭이',e:'rd',f:'#8a5a3b',l:'#f1c9a0',c:'#3a2a20',r:'#f1c9a0',o:{1:".offllllffo.",2:".ofellllefo.",3:".opllllllpo."}},
+ {n:'병아리',e:'tf',f:'#f7d94c',l:'#f7d94c',c:'#f28c28',k:'#f2b33a'},
+ {n:'양',e:'mn',f:'#f4e3cf',l:'#fff8ee',c:'#3a2a20',k:'#ffffff',o:{0:"koffffffffok",1:"koffffffffok"},ob:{0:"koffffffffok",1:"koffffffffok"}}];
 /* 기본 캐릭터: 직접 고르기 전까지 쓰는 동물 */
 const DEF_ANI={p01:9,p02:10,p04:11,p13:12};
 const PX=3.3;
