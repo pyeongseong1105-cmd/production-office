@@ -147,6 +147,13 @@ table.wk{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;fo
 #modal[hidden]{display:none}
 #mf{background:var(--panel);border-radius:24px;padding:20px;width:min(460px,100%);max-height:calc(100% - 20px);overflow:auto;display:grid;gap:12px}
 #mf label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.pkh{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute)}
+.pkh button{min-height:34px;padding:0 12px;font-size:14px}
+.pk{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto}
+#mf .pk label{display:inline-flex;align-items:center;gap:0;padding:6px 12px;border:1.5px solid var(--line);border-radius:999px;color:var(--ink);font-size:15px;cursor:pointer;min-height:38px}
+#mf .pk input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+#mf .pk label:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
+#mf .pk label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .err{color:#d6453d;font-size:14px;min-height:1em}
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -291,10 +298,10 @@ const nickOf=id=>{const v=store.avatars.find(x=>x.id===id);return v&&v.nick||''}
 const dn=id=>nickOf(id)||(PM[id]?PM[id].n:'');
 const pname=id=>PM[id]?dn(id):(id?'알 수 없음':'미지정');
 
-const TYPES={'휴가':{c:'#e9693f',away:1},'오전반차':{c:'#e0a028'},'오후반차':{c:'#e0a028'},'출장':{c:'#3f82c0',away:1},'외근':{c:'#3f9a5e',away:1},'교육':{c:'#8f6cc4',away:1},'재택':{c:'#7d828c',away:1},'야근':{c:'#3d4f9a'}};
+const TYPES={'휴가':{c:'#e9693f',away:1},'오전반차':{c:'#e0a028'},'오후반차':{c:'#e0a028'},'출장':{c:'#3f82c0',away:1},'외근':{c:'#3f9a5e',away:1},'교육':{c:'#8f6cc4',away:1},'재택':{c:'#7d828c',away:1},'야근':{c:'#3d4f9a'},'회식':{c:'#d6457a',away:1}};
 /* 근무 기준: 08:30 출근, 17:30 퇴근, 반차 기준 12:00, 18:00 이후 야근 */
 const WORK={in:510,out:1050,half:720,ot:1080};
-const HINT={'오전반차':'08:30–12:00 쉬고 12:00부터 근무해요.','오후반차':'08:30–12:00 근무하고 12:00부터 쉬어요.','야근':'18:00 이후 근무예요. 퇴근 시간 뒤에도 자리에 남아 있어요.'};
+const HINT={'오전반차':'08:30–12:00 쉬고 12:00부터 근무해요.','오후반차':'08:30–12:00 근무하고 12:00부터 쉬어요.','야근':'18:00 이후 근무예요. 퇴근 시간 뒤에도 자리에 남아 있어요.','회식':'회식 중에는 자리 비움으로 표시돼요.'};
 const ROOMS=['대회의실'];
 const PRI={'높음':'#d6453d','보통':'#e0a028','낮음':'#7d828c'};
 const ST=['할 일','진행 중','완료'];
@@ -561,7 +568,7 @@ const opts=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join(
 const TIMES=[...Array(25)].map((_,i)=>`${String(8+Math.floor(i/2)).padStart(2,'0')}:${i%2?'30':'00'}`);
 let fk=null,fo=null;
 function openForm(k,o,isNew){fk=k;fo=o;let h='';
-  if(k==='events')h=`<h2>${isNew?'일정 추가':'일정 수정'}</h2><label>누구<select name="pid" id="f-pid">${popt(o.pid)}</select></label><label>종류<select name="type" id="f-type">${opts(Object.keys(TYPES),o.type)}</select></label>
+  if(k==='events')h=`<h2>${isNew?'일정 추가':'일정 수정'}</h2>${isNew?`<div class="pkh"><span>누구 <small>(여러 명 고를 수 있어요)</small></span><button type="button" class="ghost" id="f-all">전체 선택</button></div><div class="pk" id="f-pk">${P.map(p=>`<label><input type="checkbox" name="pids" value="${p.id}"${p.id===o.pid?' checked':''}>${esc(dn(p.id))}</label>`).join('')}</div>`:`<label>누구<select name="pid" id="f-pid">${popt(o.pid)}</select></label>`}<label>종류<select name="type" id="f-type">${opts(Object.keys(TYPES),o.type)}</select></label>
    <div class="two"><label>시작<input type="date" name="from" id="f-from" value="${esc(o.from)}" required></label><label>끝<input type="date" name="to" id="f-to" value="${esc(o.to)}" required></label></div><label>메모<input name="memo" id="f-memo" value="${esc(o.memo)}" maxlength="200" placeholder="행선지, 사유 등"></label><p class="note" id="f-hint">${HINT[o.type]||''}</p>`;
   if(k==='bookings')h=`<h2>${isNew?'회의실 예약':'예약 수정'}</h2><label>회의실<select name="room" id="f-room">${opts(ROOMS,o.room)}</select></label><label>날짜<input type="date" name="date" id="f-date" value="${esc(o.date)}" required></label>
    <div class="two"><label>시작<select name="start" id="f-start">${opts(TIMES,o.start)}</select></label><label>끝<select name="end" id="f-end">${opts(TIMES,o.end)}</select></label></div><label>회의 이름<input name="title" id="f-title" value="${esc(o.title)}" maxlength="80" required></label><label>예약자<select name="pid" id="f-bpid">${popt(o.pid,'선택')}</select></label>`;
@@ -580,11 +587,14 @@ $('#mf').addEventListener('submit',e=>{e.preventDefault();const o={...fo,...Obje
     const c=store.bookings.find(b=>b.id!==o.id&&b.room===o.room&&b.date===o.date&&o.start<b.end&&b.start<o.end);
     if(c)return $('#ferr').textContent=`${c.start}–${c.end} "${c.title}" 예약과 겹쳐요.`}
   if(fk==='events'&&o.to<o.from)return $('#ferr').textContent='끝 날짜가 시작보다 빨라요.';
+  if(fk==='events'&&$('#f-pk')){const ids=new FormData(e.target).getAll('pids');if(!ids.length)return $('#ferr').textContent='한 명 이상 골라 주세요.';
+    const ts=Date.now();ids.forEach((pid,n)=>save('events',{id:n?uid():o.id,pid,type:o.type,from:o.from,to:o.to,memo:o.memo,ts}));closeForm();
+    if(ids.length>1)toast(`${ids.length}명 ${o.type} 일정을 등록했어요.`);return}
   if(fk==='people'){o.seat=+o.seat;if(P.some(p=>p.seat===o.seat&&p.id!==o.id))return $('#ferr').textContent='이미 다른 사람이 앉은 자리예요.';if(!PM[o.id]&&P.length>=MAXP)return $('#ferr').textContent=`최대 ${MAXP}명까지예요.`;save('people',{id:o.id,n:o.n,r:o.r,seat:o.seat,gone:false,ts:Date.now()});closeForm();return}
   if(fk==='nick'){save('avatars',{id:o.id,a:aniOf(o.id,PM[o.id].seat),nick:o.nick,ts:Date.now()});closeForm();return}
   if(fk==='words')si=0;
   o.ts=Date.now();save(fk,o);closeForm()});
-$('#mf').addEventListener('click',e=>{if(e.target.id==='fcancel')closeForm();if(e.target.id==='fdel'){const k=fk,id=fo.id;closeForm();del(k,id)}});
+$('#mf').addEventListener('click',e=>{if(e.target.id==='f-all'){const cs=[...document.querySelectorAll('#f-pk input')],on=cs.some(c=>!c.checked);cs.forEach(c=>c.checked=on);e.target.textContent=on?'전체 해제':'전체 선택';return}if(e.target.id==='fcancel')closeForm();if(e.target.id==='fdel'){const k=fk,id=fo.id;closeForm();del(k,id)}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeForm()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeForm()});
 
