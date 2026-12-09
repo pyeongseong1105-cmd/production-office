@@ -431,6 +431,28 @@ function glassRoom(x,y,w,d,objs){
   objs.push({k:x+w/2+y+d+.2,s:box(x,y+d-.06,w,.06,2.1,0,'gl')});
   objs.push({k:x+w+y+d/2+.2,s:box(x+w-.06,y,.06,d,2.1,0,'gl')})}
 
+/* 계절 장식: 보고 있는 날짜의 달로 정한다 */
+const SEA={
+ spring:{n:'🌸 봄',leaf:'#7cbf5e',leaf2:'#f5b3c8',sky:'#d7effa',p:['#f9c6d5','#f5b3c8','#fde3ea'],floor:1},
+ summer:{n:'☀️ 여름',leaf:'#3f9a45',leaf2:'#5cbc52',sky:'#bfe6fb',sun:1},
+ autumn:{n:'🍁 가을',leaf:'#e0892f',leaf2:'#cf4f2c',sky:'#f3e2c4',p:['#e0892f','#cf4f2c','#f0b23c'],floor:1},
+ winter:{n:'❄️ 겨울',leaf:'#3f7f55',leaf2:'#5c9a6b',sky:'#9cb6cc',p:['#ffffff'],snow:1}};
+const seasonOf=d=>{const m=pd(d).getMonth();return m<2||m===11?'winter':m<5?'spring':m<8?'summer':'autumn'};
+const rnd=n=>{const x=Math.sin(n*99.13)*43758.5;return x-Math.floor(x)};
+function seasonWin(a,b,k,S){
+  const poly=pts([[0,a,1],[0,b,1],[0,b,2.7],[0,a,2.7]]);let g=`<clipPath id="wc${k}"><polygon points="${poly}"/></clipPath><g clip-path="url(#wc${k})"><polygon points="${poly}" style="fill:${S.sky}"/>`;
+  if(S.sun){const[x,y]=pj(0,a+1.2,2.2);g+=`<circle cx="${x}" cy="${y}" r="9" fill="#ffd34d"/><circle cx="${x}" cy="${y}" r="14" fill="#ffd34d" opacity=".3"/>`}
+  if(S.snow){g+=`<polygon points="${pts([[0,a,1],[0,b,1],[0,b,1.25],[0,a,1.35]])}" fill="#fff"/>`}
+  if(S.p)for(let i=0;i<9;i++){const yy=a+.2+rnd(k*31+i)*(b-a-.4),[x,y]=pj(0,yy,2.75),c=S.p[i%S.p.length];
+    g+=`<g class="fall" style="animation-delay:${(-rnd(k*7+i)*6).toFixed(2)}s"><${S.snow?`circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"`:`ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3" ry="1.8"`} fill="${c}"/></g>`}
+  return g+'</g>'}
+function seasonFloor(S){if(!S.floor)return'';let g='';
+  [[1.4,1.6],[3,4.6],[1.2,7.4],[2.6,11.9],[10.6,12.6],[24.7,1.9],[25.3,7.8],[23.4,12.4],[13.2,11.6],[25.8,11.2]].forEach(([x,y],i)=>{
+    for(let j=0;j<3;j++){const[px,py]=pj(x+rnd(i*5+j)*.9-.45,y+rnd(i*9+j)*.9-.45);g+=`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="3.2" ry="1.7" transform="rotate(${(rnd(i+j*3)*180).toFixed(0)} ${px.toFixed(1)} ${py.toFixed(1)})" fill="${S.p[(i+j)%S.p.length]}" opacity=".9"/>`}});return g}
+function xmasTree(x,y){const[px,py]=pj(x,y);let g=box(x-.3,y-.3,.6,.6,.5,0,'pot');
+  [[0,46,30],[14,38,24],[26,30,17]].forEach(([dy,w,h])=>{const t=py-14-dy;g+=`<polygon points="${px-w/2},${t} ${px+w/2},${t} ${px},${t-h}" fill="#2f7d46"/>`});
+  [[-12,-22,'#e0453a'],[9,-28,'#f2c14e'],[-5,-40,'#5aa0e6'],[8,-48,'#e0453a'],[-2,-58,'#f2c14e']].forEach(([dx,dy,c])=>g+=`<circle cx="${px+dx}" cy="${py+dy}" r="2.6" fill="${c}"/>`);
+  return g+`<polygon points="${px},${py-76} ${px+4},${py-68} ${px-4},${py-68}" fill="#ffd34d"/>`}
 function scene(){
   const objs=[],tags=[];
   let base=flat(0,0,27,14,'floor');
@@ -439,7 +461,8 @@ function scene(){
   base+=flat(2.1,.25,5.1,3.35,'rf')+flat(12.1,.25,5.1,3.35,'rf')+flat(1,9.8,8.6,3.8,'rf');
   // 벽, 창문, 액자
   base+=box(0,-.35,27,.35,3.4,0,'wall')+box(-.35,-.35,.35,14.35,3.4,0,'wall');
-  [[2,5.6],[7.6,11.2]].forEach(([a,b])=>{base+=`<polygon class="win" points="${pts([[0,a,1],[0,b,1],[0,b,2.7],[0,a,2.7]])}"/><polyline class="mul" points="${pts([[0,(a+b)/2,1],[0,(a+b)/2,2.7]])}"/>`});
+  const S=SEA[seasonOf(cur)];base+=seasonFloor(S);
+  [[2,5.6],[7.6,11.2]].forEach(([a,b],k)=>{base+=seasonWin(a,b,k,S)+`<polygon class="win" style="fill:none" points="${pts([[0,a,1],[0,b,1],[0,b,2.7],[0,a,2.7]])}"/><polyline class="mul" points="${pts([[0,(a+b)/2,1],[0,(a+b)/2,2.7]])}"/>`});
   [[19.2,1.6],[21,1.9]].forEach(([x,z])=>base+=`<polygon class="frame" points="${pts([[x,0,z],[x+1.1,0,z],[x+1.1,0,z+.8],[x,0,z+.8]])}"/>`);
   // 책장, 수납장
   let sh=box(8.2,0,3.4,.7,2.4,0,'wood');
@@ -468,7 +491,7 @@ function scene(){
     const lab=pr.off&&!pr.ot?'':ev?evLab(ev).replace(/^오[전후]/,''):'';
     const mo=moodOf(p.id);tags.push(`<g data-pid="${p.id}"${pr.off&&!pr.ot?' opacity=".55"':''}>${mo?mood(x,ty-27,mo):''}${pill(x,ty,lab?`${dn(p.id)} · ${lab}`:dn(p.id),lab?TYPES[ev.type].c:'rgba(58,42,32,.72)')}</g>`)});
   // 식물
-  [[.7,.8,1.1],[26.2,.9,1.1],[11.4,13.1,1],[.7,13.3,1],[26.3,8.8,.9],[25.6,12.6,1.2],[24,13.3,.9]].forEach(([x,y,z])=>objs.push({k:x+y,s:plant(x,y,z)}));
+  [[.7,.8,1.1],[26.2,.9,1.1],[11.4,13.1,1],[.7,13.3,1],[26.3,8.8,.9],[25.6,12.6,1.2],[24,13.3,.9]].forEach(([x,y,z],i)=>objs.push({k:x+y,s:i===1&&pd(cur).getMonth()===11?xmasTree(x,y):plant(x,y,z)}));
   objs.sort((a,b)=>a.k-b.k);
   // 방 이름표
   const rl=[];
@@ -487,7 +510,8 @@ function renderMap(){
   .desk.t{fill:var(--desk)}.desk.l{fill:var(--desk-l)}.desk.r{fill:var(--desk-r)}.chair.t{fill:var(--chair)}.chair.l{fill:var(--chair-l)}.chair.r{fill:var(--chair-r)}
   .mon.t,.mon.r{fill:var(--mon)}.mon.l{fill:var(--mon-l)}.wood.t{fill:var(--wood)}.wood.l{fill:var(--wood-l)}.wood.r{fill:var(--wood-r)}.pot.t{fill:var(--desk)}.pot.l{fill:var(--desk-l)}.pot.r{fill:var(--desk-r)}
   .gl{fill:var(--glass);opacity:.28}.gl.t{opacity:.7}.leaf{fill:var(--leaf)}.leaf2{fill:var(--leaf2)}.lamp{fill:#ffd88a}
-  polygon{stroke-linejoin:round}</style>`+scene()}
+  polygon{stroke-linejoin:round}.fall{animation:fall 6s linear infinite}@keyframes fall{from{transform:translateY(-6px)}to{transform:translateY(52px)}}@media(prefers-reduced-motion:reduce){.fall{animation:none}}
+  .leaf{fill:${SEA[seasonOf(cur)].leaf}}.leaf2{fill:${SEA[seasonOf(cur)].leaf2}}</style>`+scene()}
 
 /* 사이드 패널 */
 function renderSide(){
@@ -507,7 +531,7 @@ function renderSide(){
   h+=`<div><h3>${cur===today()?'오늘 근태':fmt(cur)+' 근태'}</h3>${ab.length?ab.map(([p,e])=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="nm">${esc(dn(p.id))}</span><span class="tag" style="--c:${TYPES[e.type].c}">${esc(evLab(e))}</span><span class="ex">${esc(e.memo)||(e.from===e.to?'하루':md(e.from)+' – '+md(e.to))}</span></button>`).join(''):'<div class="empty">휴가·출장·야근 일정이 없어요</div>'}</div>`;
   h+=`<div><h3>회의실</h3>${bks.length?bks.map(b=>`<button class="linkish row" data-bid="${esc(b.id)}"><span class="nm">${esc(b.start)}</span><span>${clash(b)?'<span class="tag" style="--c:#d6453d">겹침</span> ':''}${esc(b.title)||'회의'}</span><span class="ex">${esc(b.room)}</span></button>`).join(''):'<div class="empty">예약이 없어요</div>'}</div>`;
   $('#side').innerHTML=h;
-  $('#legend').innerHTML=Object.entries(TYPES).filter(([k])=>k!=='오후반차').map(([k,v])=>`<span><i style="background:${v.c}"></i>${k==='오전반차'?'반차':k}</span>`).join('')+'<span>캐릭터를 누르면 일정과 동물을 고를 수 있어요</span>'}
+  $('#legend').innerHTML=Object.entries(TYPES).filter(([k])=>k!=='오후반차').map(([k,v])=>`<span><i style="background:${v.c}"></i>${k==='오전반차'?'반차':k}</span>`).join('')+`<span><b>${SEA[seasonOf(cur)].n}</b></span>`+'<span>캐릭터를 누르면 일정과 동물을 고를 수 있어요</span>'}
 
 const MQ=matchMedia('(max-width:700px)'),mob=()=>MQ.matches;
 /* 주간 일정표 */
