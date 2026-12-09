@@ -64,6 +64,10 @@ header{padding:22px 0 14px}
 .nums div{background:var(--bg);border-radius:14px;padding:8px 10px}
 .nums b{display:block;font-family:Jua,sans-serif;font-size:30px;line-height:1.1}
 .nums span{font-size:13px;color:var(--mute)}
+header .hd{align-items:center}
+header .nums{width:min(440px,100%)}
+header .nums div{background:var(--panel)}
+.ctl2{margin-top:14px}
 .row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .row:last-child{border:0}
 .row .nm{font-weight:700;white-space:nowrap}
@@ -209,7 +213,9 @@ svg .hd{transition:transform .2s}
       <h1>생산기술 오피스</h1>
       <div class="sub" id="sub">오늘의 자리 현황</div>
     </div>
-    <div class="ctl">
+    <div class="nums" id="nums"></div>
+  </div>
+  <div class="ctl ctl2">
       <button class="ghost" id="prev" aria-label="이전 날">‹</button>
       <input type="date" id="day" aria-label="날짜">
       <button class="ghost" id="next" aria-label="다음 날">›</button>
@@ -217,7 +223,6 @@ svg .hd{transition:transform .2s}
       <select id="me" aria-label="나는 누구"></select>
       <button class="ghost" id="nickbtn" hidden>별칭 바꾸기</button>
       <button class="pri" id="inst" hidden>앱 설치</button>
-    </div>
   </div>
 </header>
 
@@ -481,7 +486,7 @@ function renderSide(){
     <div class="anl">동물 고르기</div><div class="ani">${ANI.map((a,k)=>`<button class="ab${k===aniOf(p.id,p.seat)?' on':''}" data-ani="${p.id}|${k}" aria-label="${a.n}" title="${a.n}"><svg viewBox="-22 -50 44 56">${chibi({face:1},p.seat,k)}</svg></button>`).join('')}</div>
     <div style="margin-top:8px">${up.length?up.map(e=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="tag" style="--c:${TYPES[e.type].c}">${esc(e.type)}</span><span class="ex">${md(e.from)}${e.to!==e.from?' – '+md(e.to):''}</span></button>`).join(''):'<div class="empty">예정된 일정이 없어요</div>'}</div>
     <div class="btns"><button class="pri" data-addev="${p.id}">일정 추가</button><button class="ghost" id="unsel">닫기</button></div></div>`}
-  h+=`<div class="nums"><div><b>${isT?here:P.length-away}</b><span>${isT?'지금 자리에 있음':'출근 예정'}</span></div><div><b>${away}</b><span>부재</span></div><div><b>${open}</b><span>열린 이슈</span></div></div>`;
+  $('#nums').innerHTML=`<div><b>${isT?here:P.length-away}</b><span>${isT?'지금 자리에 있음':'출근 예정'}</span></div><div><b>${away}</b><span>부재</span></div><div><b>${open}</b><span>열린 이슈</span></div>`;
   h+=`<div><h3>${cur===today()?'오늘 근태':fmt(cur)+' 근태'}</h3>${ab.length?ab.map(([p,e])=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="nm">${esc(dn(p.id))}</span><span class="tag" style="--c:${TYPES[e.type].c}">${esc(e.type)}</span><span class="ex">${esc(e.memo)||(e.from===e.to?'하루':md(e.from)+' – '+md(e.to))}</span></button>`).join(''):'<div class="empty">휴가·출장·야근 일정이 없어요</div>'}</div>`;
   h+=`<div><h3>회의실</h3>${bks.length?bks.map(b=>`<button class="linkish row" data-bid="${esc(b.id)}"><span class="nm">${esc(b.start)}</span><span>${clash(b)?'<span class="tag" style="--c:#d6453d">겹침</span> ':''}${esc(b.title)||'회의'}</span><span class="ex">${esc(b.room)}</span></button>`).join(''):'<div class="empty">예약이 없어요</div>'}</div>`;
   $('#side').innerHTML=h;
