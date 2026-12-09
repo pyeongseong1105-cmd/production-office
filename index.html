@@ -163,6 +163,8 @@ table.wk{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;fo
 #toast button{background:transparent;color:var(--acc);font-weight:700}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 svg .lb{font:15px Jua,"Noto Sans KR",sans-serif;fill:var(--ink)}
+svg .moodt{font:13px Jua,"Noto Sans KR",sans-serif;fill:#3a2a20}
+.mch{display:flex;flex-wrap:wrap;gap:6px}.mch button{padding:6px 10px;font-size:14px}
 svg .tagt{font:15px Jua,"Noto Sans KR",sans-serif;fill:#fff}
 svg [data-pid]{cursor:pointer}
 svg [data-pid]:hover .hd{transform:translateY(-3px)}
@@ -228,6 +230,7 @@ svg .hd{transition:transform .2s}
       <button class="ghost" id="next" aria-label="다음 날">›</button>
       <button class="ghost" id="tod">오늘</button>
       <select id="me" aria-label="나는 누구"></select>
+      <button class="ghost" id="moodbtn" hidden>오늘의 기분</button>
       <button class="ghost" id="nickbtn" hidden>별칭 바꾸기</button>
       <button class="pri" id="inst" hidden>앱 설치</button>
   </div>
@@ -295,6 +298,9 @@ function rebuild(){const m=new Map(DEF.map(d=>[d.id,{...d}]));(store.people||[])
     .filter(p=>!used.has(p.seat)&&used.add(p.seat)).slice(0,MAXP).map(p=>({id:p.id,n:p.n,r:p.r||'',seat:p.seat,...SEATS[p.seat]}));
   PM=Object.fromEntries(P.map(p=>[p.id,p]))}
 const nickOf=id=>{const v=store.avatars.find(x=>x.id===id);return v&&v.nick||''};
+const avOf=id=>store.avatars.find(x=>x.id===id)||{};
+const moodOf=id=>{const v=avOf(id);return v.mood&&v.mday===today()?v.mood:''};
+const MOODS=['😎 is good','😆 신남','🥰 행복함','😴 피곤함','🥱 졸림','😤 까칠함','😣 예민함','🔥 바쁨','🍚 배고픔','🤒 아픔'];
 const dn=id=>nickOf(id)||(PM[id]?PM[id].n:'');
 const pname=id=>PM[id]?dn(id):(id?'알 수 없음':'미지정');
 
@@ -317,7 +323,7 @@ function clean(k,o){
   if(k==='bookings'){const st=okT(o.start),en=okT(o.end),d=okD(o.date);if(!st||!en||!d)return null;
     return{id,room:s(o.room,20)||ROOMS[0],date:d,start:st,end:en,title:s(o.title,80),pid:s(o.pid,10),ts}}
   if(k==='people'){if(!o.id)return null;const st=Math.floor(+o.seat);return{id:s(o.id,40),n:s(o.n,10).trim(),r:s(o.r,10).trim(),seat:st>=0&&st<MAXP?st:0,gone:!!o.gone,ts}}
-  if(k==='avatars'){if(!o.id)return null;const a=Math.floor(+o.a);return{id:o.id,a:a>=0&&a<20?a:0,nick:s(o.nick,12).trim(),ts}}
+  if(k==='avatars'){if(!o.id)return null;const a=Math.floor(+o.a);return{id:o.id,a:a>=0&&a<20?a:0,nick:s(o.nick,12).trim(),mood:s(o.mood,12).trim(),mday:okD(o.mday)||'',ts}}
   if(k==='words'){const d=okD(o.date),t=s(o.text,80).trim();if(!d||!t||!o.pid)return null;return{id,pid:o.pid,date:d,text:t,ts}}
   return{id,title:s(o.title,120),pid:s(o.pid,10),pri:PRI[o.pri]?o.pri:'보통',status:ST.includes(o.status)?o.status:'할 일',memo:s(o.memo,600),ts}
 }
@@ -374,6 +380,7 @@ function box(x,y,w,d,h,z,c){
 const flat=(x,y,w,d,c,z=0)=>`<polygon class="${c}" points="${pts([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]])}"/>`;
 const SHIRT=['#f3a35f','#7fb3d5','#f6d28b','#9ccf9a','#e58e8e','#b9a6dd','#f4efe8','#5f87b8','#f0c4a0'];
 const tw=t=>[...t].reduce((a,ch)=>a+(ch.charCodeAt(0)>0x1100?15:8),0)+18;
+function mood(x,y,t){const w=tw(t)*.85+8;return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="${-w/2}" y="-11" width="${w}" height="22" rx="11" fill="#fff" stroke="rgba(58,42,32,.35)"/><path d="M-5 10.5 0 16 5 10.5z" fill="#fff"/><text class="moodt" text-anchor="middle" y="5">${esc(t)}</text></g>`}
 function pill(x,y,t,c){const w=tw(t);return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="${-w/2}" y="-13" width="${w}" height="26" rx="13" style="fill:${c}"/><text class="tagt" text-anchor="middle" y="5">${esc(t)}</text></g>`}
 /* 픽셀 동물: 12×14 격자. o 테두리 f 털 l 주둥이 e 눈 n 코 p 볼 s 셔츠 k 무늬 r 귀 */
 const EARS={pt:["..o......o..",".oro....oro.",".orro..orro."],rd:["............",".oo......oo.","orro....orro"],lg:["..ooo..ooo..","..oro..oro..","..oro..oro.."],hr:[".o........o.",".oro....oro.","..oro..oro.."],hat:["...oooooo...","..okkkkkko..",".okkkkkkkko."],no:["............","............","............"],fg:["............",".oooo..oooo.",".owewoowewo."],kl:[".ooo....ooo.","orrro..orrro","orrro..orrro"],mn:["...kkkkkk...","..kkkkkkkk..",".kkkkkkkkkk."],tf:["............",".....oo.....","....okko...."]};
@@ -456,7 +463,7 @@ function scene(){
     objs.push({k:p.cx+p.cy,s:g});
     const ty=y-64;
     const lab=pr.off&&!pr.ot?'':ev?ev.type.replace(/^오[전후]/,''):'';
-    tags.push(`<g data-pid="${p.id}"${pr.off&&!pr.ot?' opacity=".55"':''}>${pill(x,ty,lab?`${dn(p.id)} · ${lab}`:dn(p.id),lab?TYPES[ev.type].c:'rgba(58,42,32,.72)')}</g>`)});
+    const mo=moodOf(p.id);tags.push(`<g data-pid="${p.id}"${pr.off&&!pr.ot?' opacity=".55"':''}>${mo?mood(x,ty-27,mo):''}${pill(x,ty,lab?`${dn(p.id)} · ${lab}`:dn(p.id),lab?TYPES[ev.type].c:'rgba(58,42,32,.72)')}</g>`)});
   // 식물
   [[.7,.8,1.1],[26.2,.9,1.1],[11.4,13.1,1],[.7,13.3,1],[26.3,8.8,.9],[25.6,12.6,1.2],[24,13.3,.9]].forEach(([x,y,z])=>objs.push({k:x+y,s:plant(x,y,z)}));
   objs.sort((a,b)=>a.k-b.k);
@@ -489,7 +496,7 @@ function renderSide(){
   let h='';
   if(sel&&PM[sel]){const p=PM[sel],ev=statusOf(p.id,cur);
     const up=store.events.filter(e=>e.pid===p.id&&e.to>=cur).sort((a,b)=>a.from.localeCompare(b.from)).slice(0,6);
-    h+=`<div class="card"><h3>${esc(dn(p.id))} <small class="mute">${nickOf(p.id)?esc(p.n)+' ':''}${esc(p.r)}</small></h3><div>${ev?`<span class="tag" style="--c:${TYPES[ev.type].c}">${esc(ev.type)}</span> ${esc(ev.memo)}`:(()=>{const pr=presence(p.id,cur);return pr.off?pr.off:'자리에서 근무 중'})()}${presence(p.id,cur).ot&&ev&&ev.type!=='야근'?' <span class="tag" style="--c:'+TYPES['야근'].c+'">야근</span>':''}</div>
+    h+=`<div class="card"><h3>${esc(dn(p.id))}${moodOf(p.id)?` <span class="tag" style="--c:#8a6d5a">${esc(moodOf(p.id))}</span>`:''} <small class="mute">${nickOf(p.id)?esc(p.n)+' ':''}${esc(p.r)}</small></h3><div>${ev?`<span class="tag" style="--c:${TYPES[ev.type].c}">${esc(ev.type)}</span> ${esc(ev.memo)}`:(()=>{const pr=presence(p.id,cur);return pr.off?pr.off:'자리에서 근무 중'})()}${presence(p.id,cur).ot&&ev&&ev.type!=='야근'?' <span class="tag" style="--c:'+TYPES['야근'].c+'">야근</span>':''}</div>
     <div class="anl">동물 고르기</div><div class="ani">${ANI.map((a,k)=>`<button class="ab${k===aniOf(p.id,p.seat)?' on':''}" data-ani="${p.id}|${k}" aria-label="${a.n}" title="${a.n}"><svg viewBox="-22 -50 44 56">${chibi({face:1},p.seat,k)}</svg></button>`).join('')}</div>
     <div style="margin-top:8px">${up.length?up.map(e=>`<button class="linkish row" data-eid="${esc(e.id)}"><span class="tag" style="--c:${TYPES[e.type].c}">${esc(e.type)}</span><span class="ex">${md(e.from)}${e.to!==e.from?' – '+md(e.to):''}</span></button>`).join(''):'<div class="empty">예정된 일정이 없어요</div>'}</div>
     <div class="btns"><button class="pri" data-addev="${p.id}">일정 추가</button><button class="ghost" id="unsel">닫기</button></div></div>`}
@@ -576,6 +583,7 @@ function openForm(k,o,isNew){fk=k;fo=o;let h='';
    <label>상태<select name="status" id="f-st">${opts(ST,o.status)}</select></label><label>내용<textarea name="memo" id="f-imemo" rows="4" maxlength="600">${esc(o.memo)}</textarea></label>`;
   if(k==='people'){const free=SEATS.map((st,i)=>[st,i]).filter(([,i])=>i===o.seat||!P.some(p=>p.seat===i));
     h=`<h2>${isNew?'인원 추가':'팀원 수정'}</h2><div class="two"><label>이름<input name="n" id="f-pn" value="${esc(o.n)}" maxlength="10" required></label><label>직급<input name="r" id="f-pr" value="${esc(o.r)}" maxlength="10" placeholder="예: 대리"></label></div><label>자리<select name="seat" id="f-seat">${free.map(([st,i])=>`<option value="${i}" ${i===o.seat?'selected':''}>${i+1}. ${st.zone}</option>`).join('')}</select></label>`}
+  if(k==='mood')h=`<h2>오늘의 기분</h2><div class="mch">${MOODS.map(m=>`<button type="button" class="ghost" data-mood="${esc(m)}">${esc(m)}</button>`).join('')}</div><label>${esc(dn(o.id))}님의 오늘 기분<input name="mood" id="f-mood" value="${esc(o.mood)}" maxlength="12" placeholder="직접 써도 돼요"></label><p class="note">지도에서 이름 위에 오늘 하루만 보여요. 비우고 저장하면 지워져요.</p>`;
   if(k==='nick')h=`<h2>별칭 바꾸기</h2><label>${esc(PM[o.id].n)} ${esc(PM[o.id].r)}님의 별칭<input name="nick" id="f-nick" value="${esc(o.nick)}" maxlength="12" placeholder="${esc(PM[o.id].n)}"></label><p class="note">비우고 저장하면 원래 이름으로 돌아가요. 지도와 일정표에 별칭이 보여요.</p>`;
   if(k==='words')h=`<h2>오늘의 한마디</h2><label>${esc(dn(o.pid))}님의 한마디<input name="text" id="f-word" value="${esc(o.text)}" maxlength="80" required placeholder="팀원들에게 남길 말"></label><p class="note">하루에 한 번, 다시 쓰면 고쳐져요. 80자까지.</p>`;
   h+=`<div class="err" id="ferr"></div><div class="acts">${isNew||k==='nick'||k==='people'?'':'<button type="button" class="del" id="fdel">삭제</button>'}<button type="button" class="ghost" id="fcancel">취소</button><button class="pri">저장</button></div>`;
@@ -591,7 +599,8 @@ $('#mf').addEventListener('submit',e=>{e.preventDefault();const o={...fo,...Obje
     const ts=Date.now();ids.forEach((pid,n)=>save('events',{id:n?uid():o.id,pid,type:o.type,from:o.from,to:o.to,memo:o.memo,ts}));closeForm();
     if(ids.length>1)toast(`${ids.length}명 ${o.type} 일정을 등록했어요.`);return}
   if(fk==='people'){o.seat=+o.seat;if(P.some(p=>p.seat===o.seat&&p.id!==o.id))return $('#ferr').textContent='이미 다른 사람이 앉은 자리예요.';if(!PM[o.id]&&P.length>=MAXP)return $('#ferr').textContent=`최대 ${MAXP}명까지예요.`;save('people',{id:o.id,n:o.n,r:o.r,seat:o.seat,gone:false,ts:Date.now()});closeForm();return}
-  if(fk==='nick'){save('avatars',{id:o.id,a:aniOf(o.id,PM[o.id].seat),nick:o.nick,ts:Date.now()});closeForm();return}
+  if(fk==='mood'){save('avatars',{...avOf(o.id),id:o.id,a:aniOf(o.id,PM[o.id].seat),mood:o.mood,mday:today(),ts:Date.now()});closeForm();return}
+  if(fk==='nick'){save('avatars',{...avOf(o.id),id:o.id,a:aniOf(o.id,PM[o.id].seat),nick:o.nick,ts:Date.now()});closeForm();return}
   if(fk==='words')si=0;
   o.ts=Date.now();save(fk,o);closeForm()});
 $('#mf').addEventListener('click',e=>{if(e.target.id==='f-all'){const cs=[...document.querySelectorAll('#f-pk input')],on=cs.some(c=>!c.checked);cs.forEach(c=>c.checked=on);e.target.textContent=on?'전체 해제':'전체 선택';return}if(e.target.id==='fcancel')closeForm();if(e.target.id==='fdel'){const k=fk,id=fo.id;closeForm();del(k,id)}});
@@ -608,7 +617,8 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-addp]')){const free=SEATS.findIndex((_,i)=>!P.some(p=>p.seat===i));const k=b.dataset.addp===''?free:+b.dataset.addp;if(k<0)return toast(`자리가 모두 찼어요 (최대 ${MAXP}명)`);openForm('people',{id:'u'+uid(),n:'',r:'',seat:k},true);return}
   if(b=t.closest('[data-editp]')){const p=PM[b.dataset.editp];if(p)openForm('people',{id:p.id,n:p.n,r:p.r,seat:p.seat});return}
   if(b=t.closest('[data-rmp]')){const p=PM[b.dataset.rmp];if(!p)return;const back={id:p.id,n:p.n,r:p.r,seat:p.seat,gone:false};save('people',{...back,gone:true,ts:Date.now()});if(sel===p.id)sel=null;toast(`${p.n}님을 뺐어요`,()=>save('people',{...back,ts:Date.now()}));return}
-  if(b=t.closest('[data-ani]')){const[pid,k]=b.dataset.ani.split('|');save('avatars',{id:pid,a:+k,nick:nickOf(pid),ts:Date.now()});return}
+  if(b=t.closest('[data-ani]')){const[pid,k]=b.dataset.ani.split('|');save('avatars',{...avOf(pid),id:pid,a:+k,ts:Date.now()});return}
+  if(b=t.closest('[data-mood]')){$('#f-mood').value=b.dataset.mood;return}
   if(b=t.closest('[data-eid]')){const o=store.events.find(x=>x.id===b.dataset.eid);if(o)openForm('events',o);return}
   if(b=t.closest('[data-bid]')){const o=store.bookings.find(x=>x.id===b.dataset.bid);if(o)openForm('bookings',o);return}
   if(b=t.closest('[data-iid]')){const o=store.issues.find(x=>x.id===b.dataset.iid);if(o)openForm('issues',o);return}
@@ -629,7 +639,8 @@ document.addEventListener('click',e=>{const t=e.target;let b;
 });
 $('#prev').onclick=()=>{cur=addD(cur,-1);render()};$('#next').onclick=()=>{cur=addD(cur,1);render()};$('#tod').onclick=()=>{cur=today();render()};
 $('#day').onchange=e=>{if(okD(e.target.value)){cur=e.target.value;render()}};
-function syncMe(){$('#nickbtn').hidden=!PM[me]}
+function syncMe(){$('#nickbtn').hidden=$('#moodbtn').hidden=!PM[me]}
+$('#moodbtn').onclick=()=>{if(PM[me])openForm('mood',{id:me,mood:moodOf(me)})};
 $('#me').onchange=e=>{me=e.target.value;ls.set('office.me',me);syncMe();renderSay()};
 $('#nickbtn').onclick=()=>{if(PM[me])openForm('nick',{id:me,nick:nickOf(me)})};
 
