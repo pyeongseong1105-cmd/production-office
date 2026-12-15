@@ -493,7 +493,7 @@ function scene(){
   SEATS.forEach((st,k)=>{if(P.some(p=>p.seat===k))return;const c=chair(st.cx,st.cy,st.face);objs.push({k:st.cx+st.cy,s:c.b+c.f})});
   // 사람: 의자는 고정, 캐릭터는 mountAgents가 따로 그린다
   P.forEach(p=>{const pr=presence(p.id,cur),c=chair(p.cx,p.cy,p.face),k=p.cx+p.cy;let g=`<g data-pid="${p.id}">`;
-    if(sel===p.id){const[fx,fy]=pj(p.cx,p.cy);g+=`<ellipse cx="${fx}" cy="${fy}" rx="34" ry="17" fill="none" stroke="var(--acc)" stroke-width="3"/>`}
+    if(sel===p.id){const[fx,fy]=pj(p.cx,p.cy);g+=`<ellipse cx="${fx}" cy="${fy}" rx="42" ry="21" fill="none" stroke="var(--acc)" stroke-width="3"/>`}
     objs.push({k:k-.01,s:g+c.b+'</g>'});if(c.f)objs.push({k:k+.01,s:`<g data-pid="${p.id}">${c.f}</g>`});
     const ag=AG.get(p.id);if(!pr.here&&!(ag&&ag.leaving)){const[x,y]=pj(p.cx,p.cy,.45);
       tags.push(`<g data-pid="${p.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"${pr.off&&!pr.ot?' opacity=".55"':''}>${tagIn(p,pr,-64)}</g>`)}});
@@ -511,7 +511,7 @@ function scene(){
 /* ── 움직이는 캐릭터: 출근·퇴근·커피·화장실·수다 ── */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ENT=[7.7,.25],WC=[.75,12.25],COF=[23.25,1.25];
-const AG=new Map();let agDay='',agT0=0,STK=[],GRID=null;const GW=54,GH=28;
+const SC=1.45,AG=new Map();let agDay='',agT0=0,STK=[],GRID=null;const GW=54,GH=28;
 const faceOf=p=>p.id===me?1:p.face;
 function mkGrid(){const g=new Uint8Array(GW*GH),R=[[-1,-1,1.5,16],[-1,-1,29,1.2],[18,0,7.4,.7],[8.2,0,3.4,.7],[2.8,11,5,1.4]];
   DESKS.forEach(d=>R.push([d.x,d.y,d.w,d.d]));
@@ -543,18 +543,18 @@ function idea(a,now){const r=Math.random(),p=PM[a.id];if(!p)return;
     if(!b){a.next=now+2e4;return}
     go(a,[b.x+(b.x>25?-.7:.7),b.y],a=>{a.face=1;b.emo='💬';hold(a,6e3,'💬',a=>{if(b.emo==='💬')b.emo='';home(a)})})}
   else{a.pose='stand';a.face=1;hold(a,3e3,'🙆',a=>{a.pose='sit';a.face=faceOf(p);a.emo='';a.next=performance.now()+4e4+Math.random()*6e4})}}
-function draw(a,t){const p=PM[a.id];if(!p||!a.el)return;const sit=a.pose==='sit',[x,y]=pj(a.x,a.y,sit?.45:0);
+function draw(a,t){const p=PM[a.id];if(!p||!a.el||!a.el.isConnected||AG.get(a.id)!==a)return;const sit=a.pose==='sit',[x,y]=pj(a.x,a.y,sit?.45:0);
   const wf=a.pose==='walk'?(Math.floor(t/160)%2?'w1':'w2'):sit?'sit':'stand',ai=aniOf(p.id,p.seat);
   const bl=(t+p.seat*977)%4300<150?1:0,key=wf+a.face+bl+'|'+ai;
   if(key!==a.key){a.key=key;a.sp.innerHTML=spr(ai,p.seat,a.face,wf,bl)}
   const tr=`translate(${x.toFixed(1)},${(y+(wf==='w2'?-1.5:0)).toFixed(1)})`;
-  if(tr!==a.tr){a.tr=tr;a.el.setAttribute('transform',tr);a.tag.setAttribute('transform',`translate(${x.toFixed(1)},${(y-(sit?0:8)).toFixed(1)})`)}
+  if(tr!==a.tr){a.tr=tr;a.el.setAttribute('transform',tr);a.tag.setAttribute('transform',`translate(${x.toFixed(1)},${(y-(sit?0:12)).toFixed(1)})`)}
   const em=a.emo||(sit&&/피곤|졸림/.test(moodOf(a.id))?'💤':''),es=em+sit;
-  if(es!==a.es){a.es=es;a.eb.setAttribute('transform',`translate(19,${sit?-44:-52})`);
+  if(es!==a.es){a.es=es;a.eb.setAttribute('transform',`translate(27,${sit?-62:-74})`);
     a.eb.innerHTML=em?`<rect x="-12" y="-12" width="24" height="24" rx="9" fill="#fff" stroke="rgba(58,42,32,.3)"/><text y="5" text-anchor="middle" font-size="14">${em}</text>`:''}
   const hid=a.hidden?'none':'';if(hid!==a.hid){a.hid=hid;a.el.style.display=a.tag.style.display=hid}
   const k=a.x+a.y;let lo=0,hi=STK.length;while(lo<hi){const m=(lo+hi)>>1;if(STK[m][0]<=k)lo=m+1;else hi=m}
-  const ref=STK[lo]?STK[lo][1]:null;if(ref!==a.ref&&a.el.parentNode){a.ref=ref;a.el.parentNode.insertBefore(a.el,ref)}}
+  const ref=STK[lo]?STK[lo][1]:null;if(ref!==a.ref&&(!ref||ref.parentNode===a.el.parentNode)){a.ref=ref;a.el.parentNode.insertBefore(a.el,ref)}}
 /* 렌더할 때마다: 자리에 있어야 할 사람과 지금 캐릭터를 맞춘다. 오늘이면 문으로 들어오고 나간다 */
 function mountAgents(){const st=$('#stage'),tl=$('#tagl');if(!st)return;const now=performance.now();if(!agT0)agT0=now;
   const anim=cur===today()&&!RM&&now-agT0>6e3;
@@ -565,8 +565,8 @@ function mountAgents(){const st=$('#stage'),tl=$('#tagl');if(!st)return;const no
   [...AG.keys()].forEach(id=>{if(!PM[id])AG.delete(id)});
   STK=[...st.children].map(n=>[+n.dataset.k,n]);
   AG.forEach(a=>{const p=PM[a.id];a.key=a.tr=a.es=a.hid=a.ref=undefined;
-    st.insertAdjacentHTML('beforeend',`<g class="ag" data-pid="${p.id}"><g></g><g></g></g>`);a.el=st.lastElementChild;[a.sp,a.eb]=a.el.children;
-    tl.insertAdjacentHTML('beforeend',`<g data-pid="${p.id}">${tagIn(p,presence(p.id,cur),-64)}</g>`);a.tag=tl.lastElementChild;draw(a,now)})}
+    st.insertAdjacentHTML('beforeend',`<g class="ag" data-pid="${p.id}"><g transform="scale(${SC})"></g><g></g></g>`);a.el=st.lastElementChild;[a.sp,a.eb]=a.el.children;
+    tl.insertAdjacentHTML('beforeend',`<g data-pid="${p.id}">${tagIn(p,presence(p.id,cur),-86)}</g>`);a.tag=tl.lastElementChild;draw(a,now)})}
 let lastT=0;
 function tick(t){requestAnimationFrame(tick);const dt=Math.min(.25,(t-(lastT||t))/1e3);lastT=t;if(!AG.size||document.hidden)return;
   const isT=cur===today();let walking=0;AG.forEach(a=>{if(a.pose!=='sit')walking++});
